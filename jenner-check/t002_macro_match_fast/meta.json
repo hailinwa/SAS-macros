@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_macro_match_fast",
+  "source_file": "match-fast.sas",
+  "source_blob_sha": "d767af2ed466b8f3e9b4fac575e14ac8994278a0",
+  "source_commit": "ad310da9afb661f39e775063b23df1585c4dcea8",
+  "notes": "%match() hash-based variant from match-fast.sas on the same inline cases and controls"
+}

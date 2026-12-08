@@ -1,0 +1,7 @@
+{
+  "bundle": "t005_macro_chimreview",
+  "source_file": "chimerism.sas",
+  "source_blob_sha": "bffdfd26e9e13faf8bc7009603bea81171cdff22",
+  "source_commit": "ad310da9afb661f39e775063b23df1585c4dcea8",
+  "notes": "%chimreview() with inchimdata on 3 patients of inline chimerism results; libname export points at the bundle directory"
+}

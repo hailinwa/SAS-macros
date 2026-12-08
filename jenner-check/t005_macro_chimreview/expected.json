@@ -1,0 +1,22 @@
+{
+  "_captured_at": "2026-12-08T18:21:43.810940Z",
+  "_captured_run_id": "r_7775a57a32bd49b7a79804525af1a5b3",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.STUDY has 3 observations and 3 variables.",
+    "NOTE: The data set WORK.CHIM has 6 observations and 6 variables.",
+    "NOTE: The data set WORK.CHIMTMP has 6 observations and 6 variables."
+  ],
+  "log_does_not_contain": [
+    "[JENNER-ERROR",
+    "ERROR 48-59",
+    "does not exist"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": [
+      "Style KENYXLS not found; ODS EXCEL uses its default style instead."
+    ]
+  }
+}

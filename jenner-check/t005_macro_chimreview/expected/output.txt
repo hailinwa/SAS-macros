@@ -1,0 +1,43 @@
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     1
+
+                                              Chim. test
+                            CRID    HCT date        date  Cell type    Donor %             Result
+                             101  01/15/2019  02/15/2019          2         97  1 Full chimerism
+                                              03/15/2019          2         99
+                             102  03/02/2019  04/02/2019          3         60  2 Mixed chimerism
+                                              05/02/2019          3         55
+                             103  05/20/2019  06/20/2019          2          3  3 Graft failure
+                                              07/20/2019          2          1
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     2
+
+
+                                                                                      Rationale
+                        (FC) Donor minimum >=95%
+
+                        (MC) Donor mininum >25% and maximum <80%
+
+                        (GF) Donor maximum <5%
+
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     3
+
+                          rule1_ rule2_ rule3_ rule4_ rule5_
+Obs crid txnum     datetx   fc     mc     gf     fc     gf                                 chimrevtag           chimrev
+
+ 1   101   1   01/15/2019    1      0      0      1      0                   (FC) Donor minimum >=95%  1 Full chimerism
+ 2   102   1   03/02/2019    0      1      0      0      0   (MC) Donor mininum >25% and maximum <80% 2 Mixed chimerism
+ 3   103   1   05/20/2019    0      0      1      0      1                     (GF) Donor maximum <5%   3 Graft failure
+
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     4
+
+Obs crid txnum chcellty chimmeth   chimdate dnrpct     datetx           chimrev                               chimrevtag
+
+ 1   101   1       2        4    02/15/2019   97   01/15/2019  1 Full chimerism                 (FC) Donor minimum >=95%
+ 2   101   1       2        4    03/15/2019   99   01/15/2019  1 Full chimerism                 (FC) Donor minimum >=95%
+ 3   102   1       3        4    04/02/2019   60   03/02/2019 2 Mixed chimerism (MC) Donor mininum >25% and maximum <80%
+ 4   102   1       3        4    05/02/2019   55   03/02/2019 2 Mixed chimerism (MC) Donor mininum >25% and maximum <80%
+ 5   103   1       2        4    06/20/2019    3   05/20/2019   3 Graft failure                   (GF) Donor maximum <5%
+ 6   103   1       2        4    07/20/2019    1   05/20/2019   3 Graft failure                   (GF) Donor maximum <5%
+

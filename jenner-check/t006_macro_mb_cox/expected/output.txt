@@ -1,0 +1,78 @@
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     1
+
+                                                  The PHREG Procedure
+                                                   Model Information         
+
+                                           Data Set            WORK._MB_INIT_
+                                           Dependent Variable  intxsurv      
+                                           Censoring Variable  dead          
+                                           Censoring Value(s)  0             
+                                           Ties Handling       BRESLOW       
+
+                                         Number of Observations Read        90
+                                         Number of Observations Used        90
+
+                                                Class Level Information        
+
+                                                              Design Variables
+                                         Class     Value                       
+                                         --------  --------  --------  --------
+                                         age       1                1         0
+                                                   2                0         1
+                                                   3                0         0
+                                         sex       1                1          
+                                                   2                0          
+                                         kps       1                1          
+                                                   2                0          
+
+                                   Summary of the Number of Event and Censored Values
+
+                                      Total     Event  Censored  Percent Censored
+                                   --------  --------  --------  ----------------
+                                         90        47        43             47.78
+
+                                                  Convergence Status              
+
+                                     Convergence criterion (GCONV=1E-8) satisfied.
+
+                                                  Model Fit Statistics             
+
+                                     Criterion  Without Covariates  With Covariates
+                                     ---------  ------------------  ---------------
+                                     -2 LOG L              334.371          321.684
+                                     AIC                   334.371          325.684
+                                     SBC                   334.371          329.384
+
+                                         Testing Global Null Hypothesis: BETA=0      
+
+                                   Test              Chi-Square        DF  Pr > ChiSq
+                                   ----------------  ----------  --------  ----------
+                                   Likelihood Ratio     12.6868         2      0.0018
+                                   Score                13.1494         2      0.0014
+                                   Wald                 11.9724         2      0.0025
+
+                                                     Type 3 Tests                  
+
+                                    Effect          DF  Wald Chi-Square  Pr > ChiSq
+                                    --------  --------  ---------------  ----------
+                                    age              2          11.9724      0.0025
+
+                                        Analysis of Maximum Likelihood Estimates                                         
+
+Parameter                  DF  Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio  95% Lower CL  95% Upper CL
+---------  --------  --------  --------  --------------  ----------  ----------  ------------  ------------  ------------
+age        1                1  -1.35795         0.39247     11.9719      0.0005         0.257         0.119         0.555
+age        2                1  -0.58039         0.34905      2.7648      0.0964         0.560         0.282         1.109
+
+                                                Model Selection Summary  
+
+                                               Criterion            Value
+                                               ----------------  --------
+                                               Selection Method  STEPWISE
+
+                                             Summary of Stepwise Selection                                        
+
+          Step  Effect Entered  Effect Removed        DF  Number In  Score Chi-Square  Wald Chi-Square  Pr > ChiSq
+      --------  --------------  --------------  --------  ---------  ----------------  ---------------  ----------
+             1  age                                    2          1           13.1494                       0.0014
+

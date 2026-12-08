@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-08T18:21:41.051118Z",
+  "_captured_run_id": "r_2bae10a4be94421a994c2008cdeae5d0",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.DEMO has 2 observations and 3 variables.",
+    "NOTE: The data set WORK.DEMO2 has 2 observations and 3 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
