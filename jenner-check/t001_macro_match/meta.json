@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_macro_match",
+  "source_file": "match.sas",
+  "source_blob_sha": "0db2d4a38db57d3cd5266d58b681d6ec50ffe4bd",
+  "source_commit": "ad310da9afb661f39e775063b23df1585c4dcea8",
+  "notes": "%match() case-control matcher run on 3 cases and 6 controls typed inline"
+}

@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-08T18:21:42.805185Z",
+  "_captured_run_id": "r_72a800da75174276896f920a049858ca",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.COHORT has 80 observations and 4 variables.",
+    "NOTE: The data set WORK.INIT has 80 observations and 4 variables.",
+    "NOTE: The data set WORK.INIT_MVA has 80 observations and 4 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

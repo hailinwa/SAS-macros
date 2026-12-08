@@ -1,0 +1,80 @@
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     1
+
+
+--------
+      53
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     2
+
+                                                 The CONTENTS Procedure
+
+                          Data Set Name        WORK.PVALUE            Observations          2
+                          Member Type          DATA                   Variables             5
+                          Engine               PARQUET                Indexes               0
+                          Created              12/08/2026 18:21:41    Deleted Observations  0
+                          Last Modified        12/08/2026 18:21:41    Compressed            NO
+                          Protection                                  Sorted                NO
+                          Data Set Type
+                          Label
+                          Encoding             utf-8  Unicode (UTF-8)
+
+
+                                            Engine/Host Dependent Information
+
+Filename           /tmp/work/r_72a800da75174276896f920a049858ca/work/f3eeceff-a0cf-4434-96dd-607d1c582ad5/pvalue.parquet
+Release Created    1.5.137
+Host Created       LINUX
+Inode Number       15556677
+Access Permission  rw-r--r--
+File Size (bytes)  3712
+
+
+                                      Alphabetic List of Variables and Attributes
+
+                                             #    Variable     Type    Len
+
+                                             2    DF           Num       8
+                                             1    Effect       Char     32
+                                             5    indent       Num       8
+                                             4    ProbChiSq    Num       8
+                                             3    WaldChiSq    Num       8
+
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     3
+
+
+--------
+       4
+
+                                                   The Jenner System               18:21 Tuesday, December 8, 2026     4
+
+    Obs    indent    varstr       COUNT    event    varname    varvalue    rownum     pvalue         hr        lcl
+
+     1        0      Age group        .        .      age          .          1         0.50        .          .
+     2        1      Age <40         26       14      age          1          2          .          .          .
+     3        1      Age 40-59       27       20      age          2          3          .         1.52       0.76
+     4        1      Age 60+         27       19      age          3          4          .         1.29       0.64
+     5        0      Sex              .        .      sex          .          5         0.64        .          .
+     6        1      Male            40       30      sex          1          6          .          .          .
+     7        1      Female          40       23      sex          2          7          .         0.88       0.50
+
+    Obs        ucl    row     pct    eventdisplay    countdisplay    eventcount    pctdisplay    hrci
+
+     1         .       1       .
+     2         .       2     53.8          14            26              14/26       (53.8)      Baseline
+     3        3.03     3     74.1          20            27              20/27       (74.1)      1.52 (0.76 - 3.03)
+     4        2.60     4     70.4          19            27              19/27       (70.4)      1.29 (0.64 - 2.60)
+     5         .       5       .
+     6         .       6     75.0          30            40              30/40       (75.0)      Baseline
+     7        1.53     7     57.5          23            40              23/40       (57.5)      0.88 (0.50 - 1.53)
+
+    Obs    squaresize
+
+     1        .
+     2       3.16981
+     3       4.52830
+     4       4.30189
+     5        .
+     6       6.79245
+     7       5.20755
+

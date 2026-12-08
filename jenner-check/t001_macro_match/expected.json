@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-08T18:21:38.713638Z",
+  "_captured_run_id": "r_56a94d509cb84c13aa2249cbc94e92d8",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.CASES has 3 observations and 3 variables.",
+    "NOTE: The data set WORK.CONTROLS has 6 observations and 3 variables.",
+    "NOTE: The data set WORK.INIT_MATCH has 6 observations and 6 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

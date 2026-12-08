@@ -1,0 +1,106 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          %macro mb(
+5            indata = ,
+6            event = dead,
+7            intv = intxsurv,
+8            covlst = ,
+9            tdvlst = ,
+10           selection = stepwise,
+11           slentry = 0.05,
+12           slstay = 0.05,
+13           detailed = 0
+14           );
+15
+16           %if %sysfunc(prxmatch(%str(/\|\|/), &covlst)) %then %do;
+17             %let catlst = %sysfunc(prxchange(%str(s/^(.*) \|\| (.*)$/$1/), 1, &covlst));
+18             %let catlst = %sysfunc(prxchange(%str(s/(\w+)\|(\w+)/$1 $2/), -1, &catlst));
+19             %let covlst = %sysfunc(prxchange(%str(s/^(.*) \|\| (.*)$/$1 $2/), 1, &covlst));
+20           %end;
+21           %else %do;
+22             %let catlst = &covlst;
+23             %let catlst = %sysfunc(prxchange(%str(s/(\w+)\|(\w+)/$1 $2/), -1, &catlst));
+24           %end;
+25
+26           data _mb_init_;
+27             set &indata;
+28             where not missing(&event) and not missing(&intv);
+29           run;
+30
+31           %if &tdvlst ~= %then %do;
+32             %let ntdvlst = %sysfunc(countw(&tdvlst));
+33             %do i = 1 %to &ntdvlst;
+34               %let tdv = %scan(&tdvlst, &i, %str( ));
+35               proc sql noprint;
+36                 select count(distinct &tdv)
+37                 into :tdvcatcnt&i trimmed from _mb_init_;
+38                 select mean(&tdv) as value
+39                 into :tdv&i.value1 - :tdv&i.value&&tdvcatcnt&i from _mb_init_
+40                 group by &tdv order by value;
+41                 select min(&tdv)
+42                 into :tdv&i.ref trimmed from _mb_init_;
+43               quit;
+44             %end;
+45           %end;
+46
+47           ods listing select %if &detailed %then ALL; %else ModelBuildingSummary;;
+48           proc phreg data = _mb_init_;
+49             class &catlst;
+50             model &intv * &event(0) = &covlst
+51             %if &tdvlst ~= %then %do;
+52               %let ntdvlst = %sysfunc(countw(&tdvlst));
+53               %do i = 1 %to &ntdvlst;
+54                 %let tdv = %scan(&tdvlst, &i, %str( ));
+55                 %do j = 2 %to &&tdvcatcnt&i;
+56                   t&j._&tdv
+57                 %end;
+58               %end;
+59             %end;
+60             / risklimits selection = &selection slentry = &slentry slstay = &slstay;
+61             %if &tdvlst ~= %then %do;
+62               %let ntdvlst = %sysfunc(countw(&tdvlst));
+63               %do i = 1 %to &ntdvlst;
+64                 %let tdv = %scan(&tdvlst, &i, %str( ));
+65                 %do j = 2 %to &&tdvcatcnt&i;
+66                   t&j._&tdv = log(&intv) * (&tdv = &&tdv&i.value&j);
+67                 %end;
+68               %end;
+69             %end;
+70           run;
+71           quit;
+72           ods listing select ALL;
+73         %mend;
+74
+75         data cohort;
+76           call streaminit(11);
+77           do i = 1 to 90;
+78             age = 1 + mod(i, 3);
+79             sex = 1 + mod(i, 2);
+80             kps = 1 + mod(i*7, 2);
+81             dead = (rand('uniform') < 0.55 + 0.1*(age=3));
+82             intxsurv = round(rand('exponential') * 12 * (1 + 0.4*(age=1)), 0.1) + 0.1;
+83             output;
+84           end;
+85           drop i;
+86         run;
+NOTE: DATA WORK.COHORT
+
+
+NOTE: The data set WORK.COHORT has 90 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+87         %mb(indata=cohort, event=dead, intv=intxsurv, covlst=age sex kps, selection=stepwise, detailed=1);
+NOTE: DATA WORK._MB_INIT_
+
+
+NOTE: There were 90 observations read from the data set WORK.COHORT.
+      WHERE  not MISSING(dead) and  not MISSING(intxsurv);
+NOTE: The data set WORK._MB_INIT_ has 90 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PHREG data=WORK._MB_INIT_
+

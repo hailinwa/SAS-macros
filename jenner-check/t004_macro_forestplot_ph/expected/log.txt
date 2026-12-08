@@ -1,0 +1,556 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Macro for generating forest plot for Cox model
+5          /* Author: Hai-Lin Wang <hwang@mcw.edu>
+6          /* Created: 2019-10-08
+7          /*
+8          /* Functions and their uses:
+9          /* - Main function
+10         /* %forestplot_ph(): use PROC PHREG to obtain parameters, create template dataset and pass to %gtl_forest_ph() to produce forest plot
+11         /* - Internal function
+12         /* %gtl_forest_ph(): takes generated dataset and produce plot using PROC GRL
+13         /*
+14         /* Required variables:
+15         /* Variables to be included in Cox model
+16         /*
+17         /* Note:
+18         /* - This macro is for showing hazard ratios of all co-variates from the Cox model
+19         /* - Cases missing event, time to event variables will be excluded
+20         /* - Parameter &eventge restricts certain co-variate categories from display in the figure, however the interaction p-value considers all possible categories
+21         /* - If the internal function %gtl_forest_ph() is called directly to produce figures, then please use &outdata parameter of %forestplot_ph()
+22         /*   to see format of dataset to be passed to %gtl_forest_ph()
+23         /*
+24         /* Reference:
+25         /* https://www.pharmasug.org/proceedings/2017/QT/PharmaSUG-2017-QT15.pdf
+26         /* ---------------------------------------------------------------------- */
+27
+28         %macro gtl_forest_ph(
+29             plotdata = ,          /*dataset template containing all results for plotting*/
+30             minbox = ,            /*minimum box size for plot*/
+31             maxbox = ,            /*maximum box size for plot*/
+32             hrtexty = ,           /*Vertical location of annotation text under the X-axis: big=upper; small=lower*/
+33             dpi = ,               /*do not set to more than 400 dpi as it will cause Java error */
+34             w = , h = ,           /*width and height of figure in inches*/
+35             title = ,             /*figure title, with quotes if call directly*/
+36             path = ,              /*directory of output file, default = same directory as SAS program, without quotes if call directly*/
+37             imgname = ,           /*name of figure file, no quotes if call directly*/
+38             imgfmt =              /*PNG / EFS / PDF*/
+39             );
+40
+41         /*Compute plot parameters based on data*/
+42         /*1. obtain max 95%CI of HR from list to determine range of x-axis, minimum 0.25 - 4*/
+43         /*2. set right arrow sign under x-axis to reach largest HR mark on plot*/
+44             proc sql; select ceil(max(ucl)) into :maxucl from &plotdata; quit;
+45             %let autotick = 0.25 0.5 1 2 4;
+46             %let maxtick = 4;
+47             %do j = 1 %to 3;
+48               %if %sysevalf(2**(&j + 1) - &maxucl) < 0 %then %do;
+49                 %let autotick = &autotick %eval(2**(&j + 2));
+50                 %let maxtick = %eval(2**(&j + 2));
+51               %end;
+52             %end;
+53
+54         /*create internal dataset for forest plot*/
+55             data anno(drop=indent);
+56              set &plotdata(keep=row varstr indent rename=(row=y1));
+57              length X1Space Y1Space $20;
+58             retain Function 'Text ' ID 'id1' X1Space 'DataPercent'
+59              Y1Space 'DataValue ' x1 x2 2 TextSize 7 Width 100 Anchor 'Left ';
+60              if indent;
+61               varstr=tranwrd(varstr, '>=', '(*ESC*){Unicode ''2265''x}');
+62               varstr=tranwrd(varstr, '<=', '(*ESC*){Unicode ''2264''x}');
+63               varstr=tranwrd(varstr, '+-', '(*ESC*){Unicode ''00b1''x}');
+64               varstr=tranwrd(varstr, '!=', '(*ESC*){Unicode ''2260''x}');
+65               varstr=tranwrd(varstr, '^9', '(*ESC*){Unicode ''2079''x}');
+66               label=varstr;
+67              run;
+68
+69             data forest2(drop=flag);
+70              set &plotdata nobs=nobs;
+71              Head = not indent;
+72              retain flag 0;
+73              if head then flag = mod(flag + 1, 2);
+74              if flag then ref=row;
+75              if indent then varstr = ' ';
+76              run;
+77
+78         /*Define template for forest plot*/
+79         %if &title = %then %let title = "";
+80
+81         proc template;
+82          define statgraph Forest;
+83          dynamic /*_show_bands*/ _color _thk;
+84              begingraph;
+85                entrytitle &title;
+86                discreteattrmap name='text';
+87                  value '1' / textattrs=(weight=bold); value other;
+88                enddiscreteattrmap;
+89                discreteattrvar attrvar=type var=head attrmap='text';
+90
+91                layout lattice / columns=6 columnweights=(0.28 0.09 0.08 0.15 0.30 0.10);
+92                /*--Column headers--*/
+93                sidebar / align=top;
+94                    layout lattice /
+95                        rows=1 columns=4 columnweights=(0.29 0.17 0.43 0.11);
+96                        entry textattrs=(size=8) halign=left "Co-variates";
+97                        entry textattrs=(size=8) halign=left "Event / N (%)";
+98                        entry textattrs=(size=8) halign=left "HR (95% CI)";
+99                        entry textattrs=(size=8) halign=left "P Value" ;
+100                   endlayout;
+101               endsidebar;
+102               /*--First Subgroup column, shows only the Y2 axis--*/
+103               layout overlay / walldisplay=none xaxisopts=(display=none)
+104                   yaxisopts=(reverse=true display=none
+105                   tickvalueattrs=(weight=bold));
+106                   annotate / id='id1';
+107                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+108                   axistable y=row value=varstr /
+109                   display=(values) textgroup=type;
+110               endlayout;
+111               /*--Second column showing Events/Count --*/
+112               layout overlay / xaxisopts=(display=none)
+113                   yaxisopts=(reverse=true display=none) walldisplay=none;
+114                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+115                   axistable y=row value=EventCount /display=(values)
+116                   valuejustify = center;
+117               endlayout;
+118               /*--Third column showing Percent--*/
+119               layout overlay / xaxisopts=(display=none)
+120                   yaxisopts=(reverse=true display=none) walldisplay=none;
+121                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+122                   axistable y=row value=PctDisplay /display=(values)
+123                   valuejustify = left;
+124               endlayout;
+125               /*--Fourth column showing HRCIGroup--*/
+126                   layout overlay / x2axisopts=(display=none)
+127                   yaxisopts=(reverse=true display=none) walldisplay=none;
+128                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+129                   axistable y=row value=HRCI / display=(values)
+130                   valuejustify = center;
+131               endlayout;
+132               /*--Fifth column showing Hazard ratio graph with 95% error bars--*/
+133               layout overlay / xaxisopts=(type=log
+134                   label=' '
+135                   labelattrs=(size=10)
+136                   logopts=(tickvaluepriority=true
+137                   tickvaluelist=(&autotick)))
+138                   yaxisopts=(reverse=true display=none) walldisplay=none;
+139                   annotate / id='id2';
+140                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+141                   scatterplot y=row x=HR / xerrorlower=lcl xerrorupper=ucl
+142                   sizeresponse=SquareSize sizemin=&minbox sizemax=&maxbox
+143                   markerattrs=(symbol=squarefilled);
+144                   referenceline x=1;
+145               endlayout;
+146               /*--Sixth column showing P-Values--*/
+147               layout overlay / x2axisopts=(display=none)
+148                   yaxisopts=(reverse=true display=none) walldisplay=none;
+149                   referenceline y=ref / lineattrs=(thickness=_thk color=_color);
+150                   axistable y=row value=pvalue / display=(values) valueformat=pvalue6.3
+151                   valuejustify = right
+152                   showmissing=false; /*false removes . for missing pvalues*/
+153               endlayout;
+154               endlayout;
+155             endgraph;
+156         end;
+157        run;
+158
+159        /*----Create Graph with PNG/EPS output-----*/
+160        ods html close;
+161        ods rtf close;
+162        ods excel close;
+163        ods listing gpath = "&path" image_dpi = &dpi;
+164            ods graphics / reset noscale IMAGEFMT=&imgfmt
+165                width=&w.in height=&h.in imagename="&imgname";
+166            proc sgrender data=forest2 template=Forest sganno=anno;
+167            dynamic _color='white' _thk=12 ; /*-Essentially invisible band-*/
+168            run;
+169        %mend;
+170
+171
+172        %macro forestplot_ph(
+173            indata = ,            /*input dataset*/
+174            event = ,             /*event indicator, 0 (censor) vs. 1 (event)*/
+175            intv = ,              /*time to event*/
+176            covlst = ,            /*list of co-variates considered in Cox model*/
+177            eventge = 5,          /*exclude HR estimate from figure if number of events in corresponding subgroup for either treatment is less than specified, default = 5 events*/
+178            minbox = 4,           /*minimum box size for plot*/
+179            maxbox = 12,          /*maximum box size for plot*/
+180            missing = ,           /*specify list of missing values if want to exclude missing co-variate category from figure, use %quote(x,y)*/
+181            hrtexty = 3,          /*Vertical location of annotation text under the X-axis: big=upper; small=lower*/
+182            dpi = 300,            /*do not set to more than 400 dpi as it will cause Java error */
+183            w = 9, h = 6.5,       /*width and height of figure in inches*/
+184            title = "",           /*figure title, with quotes*/
+185            path = ,              /*directory of output file, default = same directory as SAS program*/
+186            imgname = Forestplot, /*name of figure file, no quotes*/
+187            imgfmt = png,         /*PNG / EFS / PDF*/
+188            outdata = ,           /*specify library and dataset name to output numbers used for forest plot, by default not created*/
+189          );
+190
+191        data init; set &indata; run;
+192        data init_mva; set init; format _all_;
+193
+194        %let tabid = 0;
+195        %let varlst = &covlst;
+196        %let nvarlst = %sysfunc(countw(&varlst));
+197        %let ncovlst = %sysfunc(countw(&covlst));
+198
+199        %do i = 1 %to &nvarlst;
+200            %let var = %sysfunc(scan(&varlst, &i));
+201        /*Variable name header*/
+202            proc means data=init noprint;
+203            class &var;
+204            var &var;
+205            output out=header&i n=coln;
+206            run;
+207            data header&i; set header&i; where _type_=0;
+208              indent=0;
+209              varstr=vlabel(&var);
+210
+211        /*Number of Obs / events*/
+212              proc freq data = init noprint;
+213                table &var / sparse out = freqtab&i;
+214                table &var*&event / sparse out = raw1&i;
+215              run;
+216              proc sort data=raw1&i; by &var &event;
+217
+218              proc transpose data=raw1&i out=neventtab&i prefix=n;
+219              by &var; var count;
+220
+221              data neventtab&i; set neventtab&i;
+222                count=n1+n2; event=n2;
+223              run;
+224
+225              data detail&i; merge freqtab&i neventtab&i; by &var;
+226              indent=1;
+227              varstr=vvalue(&var);
+228              data descrpt&i; set header&i detail&i; varname=vname(&var); varvalue=&var;
+229          %let tabid = %eval(&tabid + 1);
+230        %end;
+231
+232        data descrpt; set descrpt1 - descrpt&tabid(keep=indent varstr event count varname varvalue);
+233          rownum=_n_;
+234        run;
+235
+236        /*Number of events for box size*/
+237        proc sql; select count(&event) into :event_cnt trimmed from &indata where &event = 1; quit;
+238
+239        /*Cox model*/
+240        ods listing close;
+241            proc phreg data=init_mva;
+242              ods output PHReg.ParameterEstimates=hr PHReg.ModelANOVA=pvalue;
+243              class &covlst / ref=first;
+244                model &intv*&event(0) = &covlst / rl=wald;
+245            run;
+246        ods listing;
+247
+248            data hr; set hr;
+249              varname=parameter;
+250              varvalue=classval0*1;
+251              waldlower=hrlowercl;
+252              waldupper=hruppercl;
+253
+254            data pvalue; set pvalue;
+255              indent=0; /*for matching with varstr header line*/
+256            proc contents data=pvalue;
+257
+258        /*Combine demographics, number of obs/events, HR, confidence interval altogether*/
+259            proc sql; create table report as
+260              select a.*,b.probchisq as pvalue, c.hazardratio as hr, c.hrlowercl as lcl, c.hruppercl as ucl
+261              from descrpt as a
+262              left join pvalue as b on a.varname=b.effect and a.indent=b.indent
+263              left join hr as c on a.varname=c.varname and a.varvalue=c.varvalue
+264              order by rownum;
+265            quit;
+266
+267        /*Generate final output dataset for PROC GTL*/
+268        data report; set report;
+269          /*exclude row if event is less than a threshold number*/
+270          %if &eventge NE %then if indent = 1 and event < &eventge then delete;;
+271          /*exclude missing co-variate category*/
+272          %if &missing NE %then if indent = 1 and varvalue in (&missing) then delete;;
+273        data report; set report;
+274          row = _n_;
+275          if count ne . then do;
+276            pct = (event/count)*100;
+277            eventdisplay = right(put(event, 4.0));
+278            countdisplay = left(put(count, 4.0));
+279            eventcount = right(eventdisplay || "/" || countdisplay);
+280            pctdisplay = "(" || put(pct, 4.1) || ")";
+281            hrci = put(hr, 4.2) || " (" || put(lcl, 4.2) || " - " || put(ucl, 4.2) || ")";
+282            /* determine the marker size based on population size */
+283            squaresize = (event / &event_cnt) * &maxbox;
+284          end;
+285          if indent=1 and missing(hr) then hrci = "Baseline";
+286          varstr=prxchange('s/^-?\d+([.-]\d+)?\s+//',1,varstr);
+287
+288
+289        format hr lcl ucl pvalue 7.2 count event 5. pct 4.1 eventdisplay countdisplay $4.;
+290        run;
+291        %if &outdata NE %then %do; data &outdata; set report; run; %end;
+292
+293
+294        %gtl_forest_ph(plotdata = report, minbox = &minbox, maxbox = &maxbox , hrtexty = &hrtexty,
+295                      dpi = &dpi, w = &w, h = &h, title = &title, path = &path, imgname = &imgname, imgfmt = &imgfmt);
+296
+297        %mend;
+298
+299
+300
+301
+302
+303        data cohort;
+304          call streaminit(7);
+305          do i = 1 to 80;
+306            age = 1 + mod(i, 3);
+307            sex = 1 + mod(i, 2);
+308            time = round(rand('exponential') * 12 * (1 + 0.3*(age=1)), 0.1) + 0.1;
+309            event = (rand('uniform') < 0.6 + 0.1*(age=3));
+310            output;
+311          end;
+312          drop i;
+313        run;
+NOTE: DATA WORK.COHORT
+
+
+NOTE: The data set WORK.COHORT has 80 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+314        proc format;
+315          value agef 1='Age <40' 2='Age 40-59' 3='Age 60+';
+316          value sexf 1='Male' 2='Female';
+317        run;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: Format AGEF has been output.
+NOTE: Format SEXF has been output.
+318        data cohort; set cohort; format age agef. sex sexf.; label age='Age group' sex='Sex'; run;
+NOTE: DATA WORK.COHORT
+
+
+NOTE: There were 80 observations read from the data set WORK.COHORT.
+NOTE: The data set WORK.COHORT has 80 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+319
+320        %forestplot_ph(indata=cohort, event=event, intv=time, covlst=age sex, eventge=1,
+321                       path=., imgname=forest_demo, outdata=work.forest_data, title="Cox model");
+NOTE: DATA WORK.INIT
+
+
+NOTE: There were 80 observations read from the data set WORK.COHORT.
+NOTE: The data set WORK.INIT has 80 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.INIT_MVA
+
+
+NOTE: There were 80 observations read from the data set WORK.INIT.
+NOTE: The data set WORK.INIT_MVA has 80 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC MEANS
+NOTE: The data set WORK.HEADER1 has 4 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.HEADER1
+
+
+NOTE: There were 1 observations read from the data set WORK.HEADER1.
+      WHERE _type_=0;
+NOTE: The data set WORK.HEADER1 has 1 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC FREQ
+NOTE: The data set WORK.FREQTAB1 has 3 observations and 3 variables.
+NOTE: The data set WORK.RAW11 has 6 observations and 4 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.RAW11
+
+NOTE: There were 6 observations read from the data set WORK.RAW11.
+NOTE: The data set WORK.RAW11 has 6 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.RAW11
+
+NOTE: The data set WORK.NEVENTTAB1 has 3 observations and 4 variables.
+NOTE: DATA WORK.NEVENTTAB1
+
+
+NOTE: There were 3 observations read from the data set WORK.NEVENTTAB1.
+NOTE: The data set WORK.NEVENTTAB1 has 3 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.DETAIL1
+
+
+NOTE: There were 3 observations read from the data set WORK.FREQTAB1.
+NOTE: There were 3 observations read from the data set WORK.NEVENTTAB1.
+NOTE: The data set WORK.DETAIL1 has 3 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.DESCRPT1
+
+
+NOTE: There were 1 observations read from the data set WORK.HEADER1.
+NOTE: There were 3 observations read from the data set WORK.DETAIL1.
+NOTE: The data set WORK.DESCRPT1 has 4 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC MEANS
+NOTE: The data set WORK.HEADER2 has 3 observations and 4 variables.
+NOTE: PROC MEANS statement used.
+NOTE: DATA WORK.HEADER2
+
+
+NOTE: There were 1 observations read from the data set WORK.HEADER2.
+      WHERE _type_=0;
+NOTE: The data set WORK.HEADER2 has 1 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC FREQ
+NOTE: The data set WORK.FREQTAB2 has 2 observations and 3 variables.
+NOTE: The data set WORK.RAW12 has 4 observations and 4 variables.
+NOTE: PROC FREQ statement used.
+NOTE: PROC SORT data=WORK.RAW12
+
+NOTE: There were 4 observations read from the data set WORK.RAW12.
+NOTE: The data set WORK.RAW12 has 4 observations and 4 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC TRANSPOSE data=WORK.RAW12
+
+NOTE: The data set WORK.NEVENTTAB2 has 2 observations and 4 variables.
+NOTE: DATA WORK.NEVENTTAB2
+
+
+NOTE: There were 2 observations read from the data set WORK.NEVENTTAB2.
+NOTE: The data set WORK.NEVENTTAB2 has 2 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.DETAIL2
+
+
+NOTE: There were 2 observations read from the data set WORK.FREQTAB2.
+NOTE: There were 2 observations read from the data set WORK.NEVENTTAB2.
+NOTE: The data set WORK.DETAIL2 has 2 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.DESCRPT2
+
+
+NOTE: There were 1 observations read from the data set WORK.HEADER2.
+NOTE: There were 2 observations read from the data set WORK.DETAIL2.
+NOTE: The data set WORK.DESCRPT2 has 3 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.DESCRPT
+
+
+NOTE: There were 4 observations read from the data set WORK.DESCRPT1.
+NOTE: There were 3 observations read from the data set WORK.DESCRPT2.
+NOTE: The data set WORK.DESCRPT has 7 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: PROC PHREG data=WORK.INIT_MVA
+
+NOTE: DATA WORK.HR
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: There were 3 observations read from the data set WORK.HR.
+NOTE: The data set WORK.HR has 3 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.PVALUE
+
+
+NOTE: There were 2 observations read from the data set WORK.PVALUE.
+NOTE: The data set WORK.PVALUE has 2 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC CONTENTS data=WORK.PVALUE
+
+NOTE: PROC SQL 
+
+NOTE: Table WORK.REPORT created, with 7 rows and 11 columns.
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.REPORT
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 7 observations read from the data set WORK.REPORT.
+NOTE: The data set WORK.REPORT has 7 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.REPORT
+
+
+NOTE: There were 7 observations read from the data set WORK.REPORT.
+NOTE: The data set WORK.REPORT has 7 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.FOREST_DATA
+
+
+NOTE: There were 7 observations read from the data set WORK.REPORT.
+NOTE: The data set WORK.FOREST_DATA has 7 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.ANNO
+
+
+NOTE: There were 7 observations read from the data set WORK.REPORT.
+NOTE: The data set WORK.ANNO has 5 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA WORK.FOREST2
+
+
+NOTE: There were 7 observations read from the data set WORK.REPORT.
+NOTE: The data set WORK.FOREST2 has 7 observations and 21 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: STATGRAPH 'Forest' has been saved to: SASUSER.TEMPLAT
+NOTE: ODS RTF CLOSE: no active ODS RTF destination; statement ignored.
+NOTE: ODS EXCEL CLOSE: no active ODS EXCEL destination; statement ignored.
+NOTE: ODS Graphics settings reset to defaults.
+NOTE: ODS Graphics image-name index reset.
+NOTE: ODS Graphics is ON (width=9in, height=6.5in, format=PNG).
+NOTE: PROC SGRENDER data=WORK.FOREST2 template=Forest
+
+322        proc print data=work.forest_data; run;
+NOTE: PROC PRINT data=WORK.FOREST_DATA
+
+
+NOTE: There were 7 observations read from the data set WORK.FOREST_DATA.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds

@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_macro_revrs_rename",
+  "source_file": "std.sas",
+  "source_blob_sha": "cedd3e7dd49c635b19cdedf3e3fa3f15e00208c3",
+  "source_commit": "ad310da9afb661f39e775063b23df1585c4dcea8",
+  "notes": "%revrs() and %rename() from std.sas called on a 2-row inline dataset"
+}
